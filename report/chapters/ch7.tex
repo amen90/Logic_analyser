@@ -1,0 +1,37 @@
+% Chapter 7: Migration and compatibility with Logic / PulseView
+\chapter{Migration and compatibility with Logic / PulseView}
+\label{ch:migration}
+
+This chapter explains how the decoders and artifacts in this package map to the sigrok/Logic ecosystem and provides examples for migrating decoders to be usable in Logic 2.4.13 (PulseView) or upstream sigrok.
+
+\section{Background}
+The \texttt{\detokenize{decoders/}} directory uses the sigrok decoder API pattern (\texttt{\detokenize{sigrokdecode.py}}) which is compatible with the sigrok project. PulseView (Logic GUI) uses C-based and Python-based decoders; many Python decoders can be reused with minimal changes.
+
+\section{Compatibility checklist}
+To migrate a decoder from this package to Logic/PulseView:
+\begin{enumerate}
+\item Verify decoder metadata and entry points (module name, class \texttt{\detokenize{Decoder}}).
+\item Ensure any \texttt{\detokenize{Register}} or \texttt{\detokenize{Put}} calls use standard output IDs expected by sigrok (\texttt{\detokenize{OUTPUT_ANN}}, \texttt{\detokenize{OUTPUT_PYTHON}}, etc.).
+\item Remove or adapt host-specific \texttt{\detokenize{cObj}} usage if it relies on custom methods — keep to the sigrok shim API.
+\item Add \texttt{\detokenize{protocol.json}} or \texttt{\detokenize{__init__.py}} metadata if required by the target sigrok version.
+\end{enumerate}
+
+\section{Example: migrating an I2C decoder}
+If the decoder requires only the sigrok shim, copy the \texttt{\detokenize{decoders/i2c}} folder into your PulseView decoder path and restart PulseView. If the host exposes additional helper methods, replace them with the standard shim equivalents.
+
+\subsection{Differences to watch for}
+\begin{itemize}
+\item Namespaces and file layout — PulseView expects decoders under \texttt{\detokenize{libsigrokdecode/}} or a defined decoders folder.
+\item Dependency on pythonnet — PulseView runs decoders in CPython; pythonnet is not needed for PulseView.
+\item Bundled helper libraries — remove or provide replacements for host-specific utilities.
+\end{itemize}
+
+\section{Example commands}
+On a Linux system with PulseView installed, copying a decoder:
+\begin{verbatim}
+cp -r decoders/i2c /usr/share/sigrokdecode/
+# or for user-local
+mkdir -p ~/.local/share/sigrokdecode
+cp -r decoders/i2c ~/.local/share/sigrokdecode/
+\end{verbatim}
+

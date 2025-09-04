@@ -1,0 +1,25 @@
+% Chapter 9: Conclusions and recommendations
+\chapter{Conclusions and recommendations}
+\label{ch:conclusions}
+
+\section{Conclusions}
+The analyzed package \texttt{\detokenize{LogicAnalyzer 6.5.0}} is a self-contained Windows x64 distribution of a .NET 8 Avalonia desktop application that includes a sigrok-style Python decoder subsystem. The available decoders cover a wide range of microcontroller and sensor protocols, making the package suitable for analyzing Pico-to-sensor communications provided appropriate capture hardware is available.
+
+\section{Recommendations}
+\begin{itemize}
+\item Verify adapter compatibility for your logic probe; if not supported, consider using a sigrok-supported adapter and run decoders via PulseView.
+\item Treat third-party decoders as untrusted code; run them in isolated environments for sensitive workflows.
+\item If you need to modify decoders, set up a test harness (see Chapter~\ref{ch:security}) and unit tests to avoid regressions.
+\item Upstream contribution: consider migrating tested decoders to sigrok upstream to benefit from broader tooling (PulseView integration).
+\end{itemize}
+
+\section{Appendices}
+Appendix A contains a full file manifest (generated from the root folder). Appendix B provides quick troubleshooting steps.
+
+\subsection{Quick troubleshooting}
+\begin{enumerate}
+\item App fails to start: ensure \texttt{\detokenize{hostfxr.dll}} and \texttt{\detokenize{hostpolicy.dll}} are present and not blocked by antivirus.
+\item Python decoder errors: check \texttt{\detokenize{Python.Runtime.dll}} load issues and ensure CPython dependencies are available if required.
+\item Adapter not detected: verify driver installation and try running \texttt{\detokenize{Get-FileHash}} on \texttt{\detokenize{SharedDriver.dll}} to ensure it matches expected release.
+\end{enumerate}
+

@@ -1,0 +1,89 @@
+% Chapter 3: How to run, test and extend decoders
+\chapter{How to run, test and extend decoders}
+\label{ch:run}
+
+This chapter provides step-by-step instructions to run the application, capture signals, test decoders, and extend or add new decoders. Examples are included for I2C and UART captures.
+
+\section{Running the packaged application}
+From PowerShell, in the package folder:
+\begin{verbatim}
+cd 'C:\Users\amen\Downloads\logicanalyzer_6.5.0-win-x64'
+.\LogicAnalyzer.exe
+\end{verbatim}
+
+If the app fails to start with a runtime error, check \texttt{\detokenize{LogicAnalyzer.runtimeconfig.json}} and confirm the included \texttt{\detokenize{hostfxr.dll}}/\texttt{\detokenize{hostpolicy.dll}} exist (they are present in this package). Capture any terminal output or logs produced by the app for diagnosis.
+
+\section{Capturing signals from a Raspberry Pi Pico}
+Hardware notes:
+\begin{itemize}
+\item Pico operates at 3.3V logic; ensure the logic analyzer probe supports 3.3V and ground is shared.
+\item Use appropriate sampling rate: for bus speeds up to 1 MHz, sample at >= 5 MS/s to obtain stable decoding.
+\end{itemize}
+
+Example I2C capture workflow:
+\begin{enumerate}
+\item Hook SDA and SCL lines to channels 0 and 1 of the logic probe; connect ground.
+\item Start capture in the GUI with an appropriate sample rate.
+\item After capture, enable the \texttt{\detokenize{i2c}} decoder and configure SDA/SCL channels.
+\item The decoder will display addresses and read/write payloads, and may map known register names for known sensors (e.g., \texttt{\detokenize{lm75}}).
+\end{enumerate}
+
+Example UART capture workflow:
+\begin{enumerate}
+\item Hook TX/RX lines to two channels (or single TX channel if only one direction is needed).
+\item Select baud rate or use \texttt{\detokenize{guess_bitrate}} decoder to automatically detect bitrate.
+\item Enable \texttt{\detokenize{uart}} decoder to parse frames and present ASCII/hex payloads.
+\end{enumerate}
+
+\section{Testing a decoder locally}
+To unit-test or debug a Python decoder:
+\begin{itemize}
+\item Locate the decoder folder under \texttt{\detokenize{decoders/<protocol>}}.
+\item Decoders implement a \texttt{\detokenize{Decoder}} interface and use the \texttt{\detokenize{sigrokdecode.py}} shim; you can write small harness Python scripts that mimic \texttt{\detokenize{cObj}} and feed sample arrays to the decoder's \texttt{\detokenize{run}} function.
+\end{itemize}
+
+\subsection{Example: minimal decoder test harness (pseudo-code)}
+\begin{verbatim}
+# pseudo-code to test 'i2c' decoder module
+from decoders import i2c
+class CObjMock:
+    def __init__(self, samples):
+        self.samples = samples
+    def HasChannel(self, ch): return True
+    def Wait(self, conds): ... # return sample blocks
+    def Put(self, s, e, id, data): print('decoded', id, data)
+
+mock = CObjMock(my_i2c_samples)
+d = i2c.Decoder()
+d.cObj = mock
+d.run()
+\end{verbatim}
+
+\section{Extending or adding decoders}
+To add a new decoder:
+\begin{enumerate}
+\item Create a new folder \texttt{\detokenize{decoders/myproto}}.
+\item Implement \texttt{\detokenize{__init__.py}} or a decoder file that defines a \texttt{\detokenize{Decoder}} class implementing the API (use \texttt{\detokenize{sigrokdecode.py}} as reference).
+\item Test with the mock harness, then place the folder under \texttt{\detokenize{decoders/}} and restart the app.
+\end{enumerate}
+
+\section{Example: adding a simple parser for a sensor}
+Suppose a sensor sends frames: [0xAA, reg, value]. A simple decoder would:
+\begin{itemize}
+\item Wait for a start byte 0xAA.
+\item Read register and value bytes.
+\item Emit an annotation containing register and parsed value.
+\end{itemize}
+
+Pseudo-code snippet:
+\begin{verbatim}
+class Decoder:
+    def run(self):
+        while True:
+            s = self.wait()
+            if s[0] == 0xAA:
+                reg = s[1]
+                val = s[2]
+                self.put(sstart, send, OUTPUT_ANN, f"reg={reg} val={val}")
+\end{verbatim}
+

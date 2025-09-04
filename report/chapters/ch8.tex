@@ -1,0 +1,44 @@
+% Chapter 8: File inventory, dependency manifests and evidence
+\chapter{File inventory, dependency manifests and evidence}
+\label{ch:inventory}
+
+This chapter provides a concise, machine-readable inventory of important files found in the package and explains how to reproduce the dependency information from \texttt{\detokenize{LogicAnalyzer.deps.json}}.
+
+\section{Top-level important files}
+\begin{tabular}{ll}
+\toprule
+File & Purpose \\
+\midrule
+	exttt{\detokenize{LogicAnalyzer.exe}} & Application executable \\
+	exttt{\detokenize{LogicAnalyzer.dll}} & Main .NET assembly \\
+	exttt{\detokenize{LogicAnalyzer.runtimeconfig.json}} & Target framework and runtime config \\
+	exttt{\detokenize{LogicAnalyzer.deps.json}} & Dependency graph and package versions \\
+	exttt{\detokenize{decoders/*}} & Sigrok-style Python decoders \\
+	exttt{\detokenize{Python.Runtime.dll}} & pythonnet bridge \\
+	exttt{\detokenize{SharedDriver.dll}} & Adapter/driver support \\
+	exttt{\detokenize{libSkiaSharp.dll}} & Graphics backend \\
+	exttt{\detokenize{*.pdb}} & Debug symbols \\
+\bottomrule
+\end{tabular}
+
+\section{Dependency snapshot (selected)}
+From \texttt{\detokenize{LogicAnalyzer.deps.json}} notable dependencies:
+\begin{itemize}
+\item \texttt{\detokenize{Avalonia}} 11.2.3
+\item \texttt{\detokenize{Avalonia.AvaloniaEdit}} 11.1.0
+\item \texttt{\detokenize{MessageBox.Avalonia}} 3.1.6
+\item \texttt{\detokenize{Microsoft.CodeAnalysis.CSharp}} 4.12.0
+\item \texttt{\detokenize{Newtonsoft.Json}} 13.0.3
+\item \texttt{\detokenize{pythonnet}} 3.0.5
+\item \texttt{\detokenize{runtimepack.Microsoft.NETCore.App.Runtime.win-x64}} 8.0.8
+\end{itemize}
+
+\section{Evidence excerpts}
+The \texttt{\detokenize{runtimeconfig.json}} excerpt (see Chapter~\ref{ch:overview}) proves the .NET 8 runtime target. The presence of \texttt{\detokenize{decoders/sigrokdecode.py}} demonstrates sigrok-style decoders are included.
+
+\section{Checksum advice}
+For reproducible evidence, compute SHA-256 checksums of releases and store them in release notes. Example (PowerShell):
+\begin{verbatim}
+Get-FileHash -Algorithm SHA256 LogicAnalyzer.exe | Format-List
+\end{verbatim}
+

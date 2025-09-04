@@ -1,0 +1,53 @@
+% Chapter 1: Project Overview
+\chapter{Project Overview}
+\label{ch:overview}
+
+This report documents a forensic analysis of the "LogicAnalyzer" Windows x64 package found at
+	exttt{\detokenize{c:\\Users\\amen\\Downloads\\logicanalyzer_6.5.0-win-x64}}.
+
+\section{Scope and objectives}
+The analysis aims to:
+\begin{itemize}
+\item Identify the project type, runtime target and included components.
+\item Confirm whether the package contains decoders for microcontroller/sensor communications.
+\item Provide instructions for running, testing and extending decoders.
+\item Highlight risks and recommendations.
+\end{itemize}
+
+\section{Summary of findings}
+The package is a self-contained .NET 8.0 desktop application built with Avalonia (GUI). Key artifacts include:
+\begin{itemize}
+\item \texttt{\detokenize{LogicAnalyzer.exe}} and \texttt{\detokenize{LogicAnalyzer.dll}} — application binary and assembly.
+\item \texttt{\detokenize{LogicAnalyzer.runtimeconfig.json}} — specifies target framework \texttt{\detokenize{net8.0}} and \texttt{\detokenize{Microsoft.NETCore.App 8.0.8}}.
+\item \texttt{\detokenize{LogicAnalyzer.deps.json}} — dependency manifest; notable entries include \texttt{\detokenize{Avalonia}} 11.2.3, \texttt{\detokenize{pythonnet}} 3.0.5, \texttt{\detokenize{Newtonsoft.Json}} 13.0.3, \texttt{\detokenize{SharedDriver}}, and \texttt{\detokenize{SignalDescriptionLanguage}}.
+\item \texttt{\detokenize{decoders/}} — directory containing many sigrok-style Python decoders and \texttt{\detokenize{sigrokdecode.py}}.
+\item \texttt{\detokenize{Python.Runtime.dll}} — runtime bridge for embedding or hosting CPython via \texttt{\detokenize{pythonnet}}.
+\end{itemize}
+
+\section{Project classification}
+Given the files present, this is a packaged release/distribution — not a source tree. It is suitable for end users to run the GUI; code changes require the original source repository.
+
+\section{Architecture overview}
+At a high level the package contains:
+\begin{itemize}
+\item A managed .NET GUI front-end (Avalonia + app assemblies).
+\item A Python-decoder subsystem (pythonnet + \texttt{\detokenize{decoders/}} folder) that runs sigrok-style decoders.
+\item Native runtime and graphics libraries (SkiaSharp, HarfBuzz) for rendering.
+\item Driver/adapter support via \texttt{\detokenize{SharedDriver.dll}}.
+\end{itemize}
+
+\section{Example: verifying runtime configuration}
+The \texttt{\detokenize{LogicAnalyzer.runtimeconfig.json}} contains:\\
+\begin{verbatim}
+{
+  "runtimeOptions": {
+    "tfm": "net8.0",
+    "includedFrameworks": [
+      { "name": "Microsoft.NETCore.App", "version": "8.0.8" }
+    ]
+  }
+}
+\end{verbatim}
+
+This indicates a self-contained .NET 8 runtime is included and used by the executable.
+

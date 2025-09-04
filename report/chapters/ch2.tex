@@ -1,0 +1,47 @@
+% Chapter 2: Component Analysis
+\chapter{Component Analysis}
+\label{ch:components}
+
+This chapter inspects the main components of the package and explains their roles.
+
+\section{Executable and assemblies}
+The application entry points are \texttt{\detokenize{LogicAnalyzer.exe}} and \texttt{\detokenize{LogicAnalyzer.dll}}.
+	exttt{\detokenize{LogicAnalyzer.deps.json}} lists a single assembly runtime entry for \texttt{\detokenize{LogicAnalyzer/6.5.0.0}} and many referenced packages. The presence of \texttt{\detokenize{LogicAnalyzer.pdb}} indicates debug symbols are shipped for easier troubleshooting.
+
+\section{UI framework: Avalonia}
+Avalonia 11.2.3 assemblies are included (e.g., \texttt{\detokenize{Avalonia.dll}}, \texttt{\detokenize{Avalonia.Controls.dll}}, \texttt{\detokenize{Avalonia.Themes.Fluent.dll}}). Avalonia is a cross-platform UI framework; its presence indicates a desktop GUI implemented with XAML-like markup.
+
+\section{Decoder subsystem}
+The \texttt{\detokenize{decoders/}} folder contains many subfolders for protocol/sensor decoders. Decoders are implemented as Python modules that use the sigrok decoder API shim provided by \texttt{\detokenize{decoders/sigrokdecode.py}}. The subsystem is wired to the host application via \texttt{\detokenize{pythonnet}} and \texttt{\detokenize{Python.Runtime.dll}}.
+
+\subsection{Example: \texttt{\detokenize{sigrokdecode.py}} shim}
+A simplified excerpt of \texttt{\detokenize{sigrokdecode.py}} shows the \texttt{\detokenize{Decoder}} class with methods used by individual decoders:
+\begin{verbatim}
+class Decoder:
+    cObj = None
+    def has_channel(self, channel):
+        return self.cObj.HasChannel(channel)
+    def wait(self, conds = None):
+        result = self.cObj.Wait(conds)
+        if result == None:
+            raise Exception("Terminated")
+        return result
+    def put(self, startsample, endsample, output_id, data):
+        self.cObj.Put(startsample, endsample, output_id, data)
+\end{verbatim}
+
+This shows decoders interact with a host-provided \texttt{\detokenize{cObj}} that delivers sample data and accepts decoded output.
+
+\section{Python integration}
+	exttt{\detokenize{Python.Runtime.dll}} plus \texttt{\detokenize{pythonnet}} in the deps indicates pythonnet is used to host CPython runtime in-process. This allows running Python decoders directly from the .NET application without external interpreter calls.
+
+\section{Decoder coverage (representative list)}
+The \texttt{\detokenize{decoders/}} tree includes decoders for many embedded protocols and sensors, examples:
+\begin{itemize}
+\item Protocols: \texttt{\detokenize{i2c}}, \texttt{\detokenize{spi}}, \texttt{\detokenize{uart}}, \texttt{\detokenize{jtag}}, \texttt{\detokenize{can}}.
+\item Sensor-specific: \texttt{\detokenize{adxl345}}, \texttt{\detokenize{lm75}}, \texttt{\detokenize{mlx90614}}, \texttt{\detokenize{ds1307}}.
+\item Utilities: \texttt{\detokenize{guess_bitrate}}, \texttt{\detokenize{signature}}, \texttt{\detokenize{common}}.
+\end{itemize}
+
+These decoders cover a broad range of microcontroller-to-sensor communications.
+

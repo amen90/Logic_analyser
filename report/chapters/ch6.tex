@@ -1,0 +1,69 @@
+% Chapter 6: Security, testing and CI for decoders
+\chapter{Security, testing and CI for decoders}
+\label{ch:security}
+
+This chapter covers security considerations when running third-party decoders, unit testing approaches for decoders, and suggestions for CI integration.
+
+\section{Security considerations}
+\begin{itemize}
+\item Running arbitrary Python decoders inside a hosted application (via pythonnet) can execute untrusted code. Only use decoders from trusted sources.
+\item Consider sandboxing decoders if the application architecture allows (separate process, restricted user, or containerization).
+\item Validate inputs and avoid running decoders on captures from untrusted sources without inspection.
+\end{itemize}
+
+\section{Unit testing decoders}
+A robust test strategy includes:
+\begin{itemize}
+\item Deterministic sample fixtures covering common and edge cases.
+\item Mock \texttt{\detokenize{cObj}} harness to capture \texttt{\detokenize{Put}} calls and assert outputs.
+\item Tests for timing-related behavior: bit-stuffing, non-aligned start/stop, repeated starts.
+\end{itemize}
+
+\subsection{Example: pytest-style test skeleton}
+\begin{verbatim}
+# test_i2c_decoder.py
+import i2c
+class MockCObj:
+    def __init__(self, events):
+        self.events = events
+        self.outputs = []
+    def HasChannel(self,ch): return True
+    def Wait(self,conds=None): return self.events.pop(0) if self.events else None
+    def Put(self,s,e,id,data): self.outputs.append((id,data))
+
+def test_simple_write():
+    events = [...]  # precomputed events for START, addr, data, STOP
+    m = MockCObj(events)
+    d = i2c.Decoder()
+    d.cObj = m
+    d.run()
+    assert any(b'0x50' in out[1] for out in m.outputs)
+\end{verbatim}
+
+\section{CI integration}
+For continuous integration:
+\begin{itemize}
+\item Run unit tests with sample fixtures on each commit.
+\item Use static checks (flake8, mypy where applicable) for Python decoders.
+\item Optionally run decoders in a headless harness to verify they do not crash with malformed input.
+\end{itemize}
+
+\section{Example: GitHub Actions job snippet}
+\begin{verbatim}
+name: Decoder Tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install pytest pygments
+      - name: Run tests
+        run: pytest -q
+\end{verbatim}
+

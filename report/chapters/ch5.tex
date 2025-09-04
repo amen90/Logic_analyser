@@ -1,0 +1,41 @@
+% Chapter 5: Hardware integration and probe compatibility
+\chapter{Hardware integration and probe compatibility}
+\label{ch:hardware}
+
+This chapter documents the hardware considerations for capturing MCU and sensor signals, probe compatibility, voltage-level concerns, and an example using the Raspberry Pi Pico.
+
+\section{Voltage levels and signal integrity}
+\begin{itemize}
+\item Most microcontrollers, including Raspberry Pi Pico, use 3.3V logic.
+\item Ensure logic analyzer probes are rated for 3.3V. Do not connect 5V signals directly to 3.3V inputs.
+\item Use short ground leads and adequate shielding to reduce noise; long ground leads create loops and pick up noise.
+\end{itemize}
+
+\section{Probe sampling rate and bandwidth}
+\begin{itemize}
+\item Nyquist: sample at least 2x the highest signal frequency, but for reliable digital decoding sample at >= 5–10x the bit-rate.
+\item For SPI at 10 Mbps, use a probe with >= 50 MS/s sampling rate.
+\item For I2C at standard mode (100 kHz) or fast-mode (400 kHz), 1–5 MS/s is sufficient.
+\end{itemize}
+
+\section{Example: connecting a Raspberry Pi Pico}
+Steps:
+\begin{enumerate}
+\item Power Pico separately (do not power it from the logic analyzer) and share ground with the logic probe.
+\item Connect SDA (GP0/GP1 etc.) and SCL to probe channels. For UART, connect TX/RX to channels.
+\item Start capture and perform the communication sequence on the Pico (e.g., run a Python script toggling I2C/SPI/UART).
+\end{enumerate}
+
+\section{Supported adapters/drivers}
+The package includes \texttt{\detokenize{SharedDriver.dll}} and many runtime DLLs; adapter support depends on the driver's compatibility with the probe. If your adapter is supported by sigrok, decoders will still work but the app needs a driver for the adapter (either built-in or provided by \texttt{\detokenize{SharedDriver}}).
+
+\section{Example: validating a UART capture}
+Use a simple Pico MicroPython script to toggle UART:
+\begin{verbatim}
+import machine
+uart = machine.UART(0, baudrate=115200)
+uart.write('Hello from Pico\n')
+\end{verbatim}
+
+Capture TX line with the probe, run the decoder, and expect ASCII output \texttt{\detokenize{Hello from Pico}} in the GUI's decoded pane.
+

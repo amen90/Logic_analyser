@@ -1,0 +1,76 @@
+% Chapter 4: Decoder internals and example walkthrough
+\chapter{Decoder internals and example walkthrough}
+\label{ch:decoders}
+
+This chapter dives into how decoders are structured, how they interact with the host, and provides a detailed walkthrough of an example decoder implementation (I2C) including test inputs and expected outputs.
+
+\section{Decoder architecture}
+A sigrok-style Python decoder typically consists of:
+\begin{itemize}
+\item A \texttt{\detokenize{Decoder}} class that holds state and implements \texttt{run()} (or similar) to parse input samples.
+\item An interface to the host (\texttt{\detokenize{sigrokdecode.py}}) exposing methods: \texttt{HasChannel}, \texttt{Wait}, \texttt{Put}, \texttt{Register} and metadata for outputs.
+\item Optional files that describe decoder metadata (e.g., \texttt{\detokenize{protocol.json}}, \texttt{\detokenize{__init__.py}}) and tests.
+\end{itemize}
+
+\section{State machines and sample handling}
+Decoders operate on time-stamped sample streams. The host provides sample blocks (edges or level arrays) and the decoder's \texttt{\detokenize{wait}} method returns events or raw sample arrays. Implementations commonly use finite-state machines (FSM) to track bus idle, start, data, ACK/NACK, and stop conditions (for example, I2C).
+
+\section{Example: I2C decoder walkthrough}
+This example shows a simplified I2C decoder's logical flow and a concrete Python-like pseudo-implementation.
+
+\subsection{Protocol recap}
+I2C uses two lines: SDA and SCL. A start condition is SDA falling while SCL is high; a stop condition is SDA rising while SCL is high. Data is sampled on SDA during the high period of SCL. Bytes are sent MSB-first, followed by an ACK/NACK bit.
+
+\subsection{Sample input format}
+The host might provide samples as tuples (time, channels_state). For this walkthrough we use a simplified event list representing edges. Use a verbatim or minted block for code examples; for Overleaf plain verbatim is fine:
+\begin{lstlisting}[language=python]
+# Each event: (timestamp, sda_level, scl_level)
+events = [
+    (0, 1, 1),        # idle
+    (100, 0, 1),      # start (SDA falls while SCL=1)
+    (120, 0, 0),
+    (140, 1, 0),
+    (160, 1, 1),      # rising edge SCL -> sample SDA
+    ...
+]
+\end{lstlisting}
+
+\subsection{Pseudo-implementation}
+\begin{lstlisting}[language=python]
+class I2CDecoder:
+    def __init__(self, cobj):
+        self.cobj = cobj
+    def run(self):
+        state = 'IDLE'
+        bits = []
+        while True:
+            evt = self.cobj.Wait()
+            if is_start(evt):
+                state = 'RECEIVING'
+                bits = []
+            elif state == 'RECEIVING' and is_scl_rising(evt):
+                bits.append(sample_sda(evt))
+                if len(bits) == 8:
+                    byte = bits_to_byte(bits)
+                    self.cobj.Put(..., OUTPUT_ANN, f"BYTE 0x{byte:02X}")
+                    bits = []
+            elif is_stop(evt):
+                state = 'IDLE'
+\end{lstlisting}
+
+\subsection{Test vectors and expected output}
+Given the following byte sequence on the bus: START, 0x50 (addr + write), 0x00 (reg), 0x5A (data), STOP
+The decoder should emit:
+\begin{itemize}
+\item Address 0x50 (Write)
+\item Data byte 0x00
+\item Data byte 0x5A
+\end{itemize}
+
+\section{Debugging tips}
+\begin{itemize}
+\item Use a mock \texttt{\detokenize{cObj}} to supply deterministic sample arrays and verify \texttt{\detokenize{Put}} outputs.
+\item Use \texttt{\detokenize{guess_bitrate}} or calibration signals to ensure sampling rate adequacy.
+\item Log intermediate FSM states during development to trace mis-synchronization.
+\end{itemize}
+

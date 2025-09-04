@@ -1,0 +1,40 @@
+% Main LaTeX file for LogicAnalyzer analysis report
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{caption}
+\usepackage{minted}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\title{Technical Analysis Report: LogicAnalyzer 6.5.0 (Windows x64)}
+\author{Automated Analysis}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\listoffigures
+\listoftables
+
+% Include chapters
+\input{chapters/ch1.tex}
+\input{chapters/ch2.tex}
+\input{chapters/ch3.tex}
+\input{chapters/ch4.tex}
+\input{chapters/ch5.tex}
+\input{chapters/ch6.tex}
+\input{chapters/ch7.tex}
+\input{chapters/ch8.tex}
+\input{chapters/ch9.tex}
+
+\end{document}
